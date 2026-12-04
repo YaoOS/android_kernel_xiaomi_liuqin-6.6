@@ -1,0 +1,51 @@
+name: liuqin Linux 6.6 build
+on:
+  workflow_dispatch:
+  push:
+    branches: [liuqin-6.6]
+    paths:
+      - ".github/workflows/liuqin-build.yml"
+      - "build-liuqin.sh"
+      - "arch/arm64/configs/liuqin_clean3_defconfig"
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Free runner disk
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/dotnet /usr/local/share/powershell /usr/local/share/chromium
+          df -h /
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Install host build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache flex libelf-dev libssl-dev lld lz4 python3 rsync
+      - name: Build liuqin kernel and device trees
+        env:
+          JOBS: 4
+          CONFIG_SEED: arch/arm64/configs/liuqin_clean3_defconfig
+          KBUILD_BUILD_VERSION: 176
+        run: ./build-liuqin.sh
+      - name: Validate outputs
+        run: |
+          test -s dist/Image
+          file dist/Image
+          strings dist/Image | grep -m1 'Linux version 6.6'
+          df -h /
+      - uses: actions/upload-artifact@v4
+        with:
+          name: liuqin-linux-6.6-kernel
+          path: |
+            dist/Image
+            dist/*.dtb
+            dist/*.dtbo
+            dist/dtbo.img
+            out/.config
+          if-no-files-found: error
+          retention-days: 14
