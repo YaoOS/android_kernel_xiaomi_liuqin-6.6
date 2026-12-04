@@ -1,51 +1,59 @@
-name: liuqin Linux 6.6 build
+name: liuqin kernel and matching modules
 on:
   workflow_dispatch:
   push:
     branches: [liuqin-6.6]
-    paths:
-      - ".github/workflows/liuqin-build.yml"
-      - "build-liuqin.sh"
-      - "arch/arm64/configs/liuqin_clean3_defconfig"
+    paths: ['.github/workflows/liuqin-build.yml']
 permissions:
   contents: read
 jobs:
   kernel:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
+    env:
+      CONFIG_SEED: arch/arm64/configs/liuqin_clean3_defconfig
+      KBUILD_BUILD_VERSION: '176'
+      JOBS: '4'
+      MODULES_SHA: dc323b135b2c070845a7a5c5c71d38989f600f25
     steps:
-      - name: Free runner disk
-        run: |
-          df -h /
-          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/dotnet /usr/local/share/powershell /usr/local/share/chromium
-          df -h /
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 1
-      - name: Install host build tools
+          ref: c35592cffbd5f7a0ee54024d37a4a2d868a5d40d
+          persist-credentials: false
+      - name: Prepare hosted runner
         run: |
+          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/dotnet /usr/local/share/powershell
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache flex libelf-dev libssl-dev lld lz4 python3 rsync
-      - name: Build liuqin kernel and device trees
-        env:
-          JOBS: 4
-          CONFIG_SEED: arch/arm64/configs/liuqin_clean3_defconfig
-          KBUILD_BUILD_VERSION: 176
-        run: ./build-liuqin.sh
-      - name: Validate outputs
+          sudo apt-get install -y bc bison build-essential ccache flex libelf-dev libssl-dev dwarves device-tree-compiler kmod lz4 rsync
+          df -h .
+      - name: Build frozen kernel configuration
+        run: bash build-liuqin.sh
+      - name: Build matching vendor drivers
         run: |
-          test -s dist/Image
-          file dist/Image
-          strings dist/Image | grep -m1 'Linux version 6.6'
-          df -h /
+          export MODULES_DIR="$RUNNER_TEMP/vendor-src"
+          mkdir "$MODULES_DIR"
+          curl --retry 3 -fsSL "https://codeload.github.com/QPRS-6/android_kernel_xiaomi_liuqin-modules/tar.gz/$MODULES_SHA" | tar -xz -C "$MODULES_DIR" --strip-components=1
+          bash build-vendor.sh all
+      - name: Validate and archive local packaging inputs
+        run: |
+          release=$(cat out/include/config/kernel.release)
+          test -s dist/Image && test -s dist/cape.dtb && test -s out/Module.symvers
+          grep -aq 'Linux version 6\.6\.' dist/Image
+          mods="dist/vendor_dlkm/lib/modules/$release"
+          test -s "$mods/msm_drm.ko"
+          test -s "$mods/msm_kgsl.ko"
+          for ko in "$mods"/*.ko; do
+            vm=$(modinfo -F vermagic "$ko")
+            test "${vm%% *}" = "$release"
+          done
+          cp out/.config dist/kernel.config
+          cp out/{Module.symvers,modules.order,modules.builtin} dist/
+          printf '%s\n' "kernel=$(git rev-parse HEAD)" "modules=$MODULES_SHA" "release=$release" > dist/build-info.txt
+          (cd dist && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          tar -C dist -czf "$RUNNER_TEMP/liuqin-build-inputs.tar.gz" .
       - uses: actions/upload-artifact@v4
         with:
-          name: liuqin-linux-6.6-kernel
-          path: |
-            dist/Image
-            dist/*.dtb
-            dist/*.dtbo
-            dist/dtbo.img
-            out/.config
+          name: liuqin-build-inputs
+          path: ${{ runner.temp }}/liuqin-build-inputs.tar.gz
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
