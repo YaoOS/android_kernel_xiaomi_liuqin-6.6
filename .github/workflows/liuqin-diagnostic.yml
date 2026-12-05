@@ -39,15 +39,16 @@ jobs:
           set -euo pipefail
           bash build-liuqin.sh config 2>&1 | tee "$RUNNER_TEMP/diagnostic-logs/config.log"
           cp out/.config "$RUNNER_TEMP/diagnostic-logs/baseline.config"
+          PATH="$PWD/../toolchains/clang-r510928/bin:$PATH" make -s O=out ARCH=arm64 LLVM=1 KBUILD_BUILD_VERSION="$KBUILD_BUILD_VERSION" kernelrelease > "$RUNNER_TEMP/diagnostic-logs/baseline.release"
           cp out/.config "$RUNNER_TEMP/liuqin-diagnostic.config"
           scripts/config --file "$RUNNER_TEMP/liuqin-diagnostic.config" -e LIUQIN_FBTEXT
           CONFIG_SEED="$RUNNER_TEMP/liuqin-diagnostic.config" bash build-liuqin.sh 2>&1 | tee "$RUNNER_TEMP/diagnostic-logs/kernel.log"
           scripts/diffconfig "$RUNNER_TEMP/diagnostic-logs/baseline.config" out/.config | tee "$RUNNER_TEMP/diagnostic-logs/config.diff"
-          test "$(cat "$RUNNER_TEMP/diagnostic-logs/config.diff")" = 'LIUQIN_FBTEXT n -> y'
+          test "$(sed 's/^[[:space:]]*//' "$RUNNER_TEMP/diagnostic-logs/config.diff")" = 'LIUQIN_FBTEXT n -> y'
           grep -qx 'CONFIG_LIUQIN_FBTEXT=y' out/.config
           grep -qx 'CONFIG_FONT_8x16=y' out/.config
           grep -qx 'CONFIG_LOCALVERSION="-4k"' out/.config
-          test "$(cat out/include/config/kernel.release)" = '6.6.89-4k+'
+          cmp "$RUNNER_TEMP/diagnostic-logs/baseline.release" out/include/config/kernel.release
           ../toolchains/clang-r510928/bin/llvm-nm out/vmlinux > "$RUNNER_TEMP/diagnostic-logs/vmlinux.nm"
           grep -q ' liuqin_kmsg_dump$' "$RUNNER_TEMP/diagnostic-logs/vmlinux.nm"
           grep -q ' liuqin_fb_dump_log$' "$RUNNER_TEMP/diagnostic-logs/vmlinux.nm"
