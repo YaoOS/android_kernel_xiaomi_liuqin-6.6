@@ -1,0 +1,112 @@
+name: liuqin diagnostic kernel and matching modules
+on:
+  workflow_dispatch:
+  push:
+    branches: [liuqin-6.6]
+    paths: ['.github/workflows/liuqin-diagnostic.yml']
+permissions:
+  contents: read
+concurrency:
+  group: liuqin-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      CONFIG_SEED: arch/arm64/configs/liuqin_clean3_defconfig
+      KBUILD_BUILD_VERSION: '176'
+      LOCALVERSION: '+'
+      JOBS: '4'
+      MODULES_SHA: dc323b135b2c070845a7a5c5c71d38989f600f25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c35592cffbd5f7a0ee54024d37a4a2d868a5d40d
+          persist-credentials: false
+      - name: Prepare hosted runner
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/dotnet /usr/local/share/powershell
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache flex libelf-dev libssl-dev dwarves device-tree-compiler kmod lz4 rsync zstd
+          mkdir -p "$RUNNER_TEMP/diagnostic-logs"
+          df -h .
+      - name: Build diagnostic kernel with screen panic text
+        run: |
+          set -euo pipefail
+          bash build-liuqin.sh config 2>&1 | tee "$RUNNER_TEMP/diagnostic-logs/config.log"
+          cp out/.config "$RUNNER_TEMP/diagnostic-logs/baseline.config"
+          cp out/.config "$RUNNER_TEMP/liuqin-diagnostic.config"
+          scripts/config --file "$RUNNER_TEMP/liuqin-diagnostic.config" -e LIUQIN_FBTEXT
+          CONFIG_SEED="$RUNNER_TEMP/liuqin-diagnostic.config" bash build-liuqin.sh 2>&1 | tee "$RUNNER_TEMP/diagnostic-logs/kernel.log"
+          scripts/diffconfig "$RUNNER_TEMP/diagnostic-logs/baseline.config" out/.config | tee "$RUNNER_TEMP/diagnostic-logs/config.diff"
+          test "$(cat "$RUNNER_TEMP/diagnostic-logs/config.diff")" = 'LIUQIN_FBTEXT n -> y'
+          grep -qx 'CONFIG_LIUQIN_FBTEXT=y' out/.config
+          grep -qx 'CONFIG_FONT_8x16=y' out/.config
+          grep -qx 'CONFIG_LOCALVERSION="-4k"' out/.config
+          test "$(cat out/include/config/kernel.release)" = '6.6.89-4k+'
+          ../toolchains/clang-r510928/bin/llvm-nm out/vmlinux > "$RUNNER_TEMP/diagnostic-logs/vmlinux.nm"
+          grep -q ' liuqin_kmsg_dump$' "$RUNNER_TEMP/diagnostic-logs/vmlinux.nm"
+          grep -q ' liuqin_fb_dump_log$' "$RUNNER_TEMP/diagnostic-logs/vmlinux.nm"
+      - name: Build matching vendor drivers
+        run: |
+          set -euo pipefail
+          export MODULES_DIR="$RUNNER_TEMP/vendor-src"
+          mkdir "$MODULES_DIR"
+          curl --retry 3 -fsSL "https://codeload.github.com/QPRS-6/android_kernel_xiaomi_liuqin-modules/tar.gz/$MODULES_SHA" | tar -xz -C "$MODULES_DIR" --strip-components=1
+          bash build-vendor.sh all 2>&1 | tee "$RUNNER_TEMP/diagnostic-logs/vendor.log"
+      - name: Validate and archive diagnostic packaging inputs
+        run: |
+          set -euo pipefail
+          release=$(cat out/include/config/kernel.release)
+          test -s dist/Image && test -s dist/cape.dtb && test -s out/Module.symvers
+          grep -aq 'Linux version 6\.6\.' dist/Image
+          mods="dist/vendor_dlkm/lib/modules/$release"
+          test -s "$mods/msm_drm.ko"
+          test -s "$mods/msm_kgsl.ko"
+          for ko in "$mods"/*.ko; do
+            vm=$(modinfo -F vermagic "$ko")
+            test "${vm%% *}" = "$release"
+          done
+          cp out/.config dist/kernel.config
+          cp out/{Module.symvers,modules.order,modules.builtin,System.map} dist/
+          cp "$RUNNER_TEMP/diagnostic-logs/"{baseline.config,config.diff,vmlinux.nm} dist/
+          printf '%s\n' "kernel=$(git rev-parse HEAD)" "workflow=$GITHUB_SHA" "modules=$MODULES_SHA" "release=$release" "build_version=$KBUILD_BUILD_VERSION" 'diagnostic=CONFIG_LIUQIN_FBTEXT=y' > dist/build-info.txt
+          zstd -T2 -6 out/vmlinux -o "$RUNNER_TEMP/liuqin-diagnostic-vmlinux.zst"
+          (cd dist && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          tar -C dist -czf "$RUNNER_TEMP/liuqin-diagnostic-inputs.tar.gz" .
+          {
+            echo '### liuqin diagnostic build'
+            echo "Kernel source: $(git rev-parse HEAD)"
+            echo "Vendor source: $MODULES_SHA"
+            echo "Release: $release (#$KBUILD_BUILD_VERSION)"
+            echo 'Configuration delta: CONFIG_LIUQIN_FBTEXT=n -> y'
+            echo "Vendor modules: $(find "$mods" -maxdepth 1 -name '*.ko' | wc -l)"
+            sha256sum dist/Image "$RUNNER_TEMP/liuqin-diagnostic-inputs.tar.gz" "$RUNNER_TEMP/liuqin-diagnostic-vmlinux.zst"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload diagnostic kernel and matching modules
+        uses: actions/upload-artifact@v4
+        with:
+          name: liuqin-diagnostic-inputs
+          path: ${{ runner.temp }}/liuqin-diagnostic-inputs.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload debug symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: liuqin-diagnostic-symbols
+          path: ${{ runner.temp }}/liuqin-diagnostic-vmlinux.zst
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload build logs even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: liuqin-diagnostic-logs
+          path: ${{ runner.temp }}/diagnostic-logs/
+          if-no-files-found: warn
+          retention-days: 14
