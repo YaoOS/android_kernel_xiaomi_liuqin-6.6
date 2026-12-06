@@ -1837,27 +1837,65 @@ static void ufs_qcom_populate_cluster_info(struct ufs_hba *hba)
 {
 	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
 	int cid_cpu[MAX_NUM_CLUSTERS] = {-1, -1, -1, -1};
+	int cluster_cpu[MAX_NUM_CLUSTERS];
 	struct cpu_freq_info *cpu_freq_info;
 	int cid = -1;
 	int prev_cid = -1;
+	int nclusters = 0;
 	int i, cpu = 0;
 
 	host->is_qultivate_support = true;
+	host->num_cpus = 0;
 
 	/*
 	 * Due to Logical contiguous CPU numbering, one to one mapping
 	 * between physical and logical cpu is no more applicable.
 	 * Hence populate the cpu mask dynamically to avoid static
 	 * device tree configuration.
+	 *
+	 * topology_cluster_id() is whatever DT/ACPI handed us and is NOT
+	 * bounded by MAX_NUM_CLUSTERS, so indexing cid_cpu[] with it wrote
+	 * past the end of the stack array.  Skip out-of-range ids.
 	 */
 	for_each_cpu(cpu, cpu_possible_mask) {
 		cid = topology_cluster_id(cpu);
+		if (cid < 0 || cid >= MAX_NUM_CLUSTERS) {
+			pr_emerg("LIUQIN>> ufs cluster cpu=%d cid=%d out of range\n",
+				 cpu, cid);
+			continue;
+		}
 		if (cid != prev_cid) {
 			cid_cpu[cid] = cpu;
 			prev_cid = cid;
-			host->num_cpus++;
 		}
 	}
+
+	/*
+	 * cid_cpu[] is indexed by cluster id, which need not be dense, so the
+	 * "number of distinct ids" is not a valid index range into it.  Build a
+	 * dense list and use that everywhere below; without this cid_cpu[i] could
+	 * still be the -1 initializer and topology_cluster_cpumask(-1) is a wild
+	 * pointer.
+	 */
+	for (i = 0; i < MAX_NUM_CLUSTERS; i++) {
+		if (cid_cpu[i] >= 0)
+			cluster_cpu[nclusters++] = cid_cpu[i];
+	}
+
+	pr_emerg("LIUQIN>> ufs clusters=%d cpus=%d %d/%d/%d/%d\n", nclusters,
+		 num_possible_cpus(), cid_cpu[0], cid_cpu[1], cid_cpu[2],
+		 cid_cpu[3]);
+
+	if (!nclusters) {
+		pr_emerg("LIUQIN>> ufs no usable cluster info, QoS disabled\n");
+		host->is_qultivate_support = false;
+		host->cpu_info = NULL;
+		return;
+	}
+
+	host->num_cpus = nclusters;
+	for (i = 0; i < nclusters; i++)
+		cid_cpu[i] = cluster_cpu[i];
 
 	/* populate qos perf and non perf mask */
 	for (i = 0; i < host->num_cpus; i++) {
