@@ -601,8 +601,29 @@ static int call_driver_probe(struct device *dev, struct device_driver *drv)
 	return ret;
 }
 
+
+#define LIUQIN_SEEN_SLOTS 512
+static struct device *liuqin_seen[LIUQIN_SEEN_SLOTS];
+static int liuqin_seen_n;
+
+static bool liuqin_probe_first_time(struct device *dev)
+{
+	unsigned int h = (unsigned int)((unsigned long)dev >> 6);
+	unsigned int i;
+
+	for (i = 0; i < liuqin_seen_n; i++)
+		if (liuqin_seen[i] == dev)
+			return false;
+	if (liuqin_seen_n < LIUQIN_SEEN_SLOTS)
+		liuqin_seen[liuqin_seen_n++] = dev;
+	(void)h;
+	return true;
+}
+
 static int really_probe(struct device *dev, struct device_driver *drv)
 {
+	if (liuqin_probe_first_time(dev))
+		pr_emerg("LIUQIN>> probe %s\n", dev_name(dev));
 	bool test_remove = IS_ENABLED(CONFIG_DEBUG_TEST_DRIVER_REMOVE) &&
 			   !drv->suppress_bind_attrs;
 	int ret, link_ret;

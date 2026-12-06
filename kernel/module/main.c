@@ -2588,8 +2588,11 @@ static noinline int do_init_module(struct module *mod)
 
 	do_mod_ctors(mod);
 	/* Start the module */
-	if (mod->init != NULL)
+	if (mod->init != NULL) {
+		pr_emerg("LIUQIN>> init+ %s\n", mod->name);
 		ret = do_one_initcall(mod->init);
+		pr_emerg("LIUQIN>> init- %s %d\n", mod->name, ret);
+	}
 	if (ret < 0) {
 		/* Keep the actual error visible without publishing an uninitialized
 		 * provider as LIVE. Normal teardown must withdraw its exports.

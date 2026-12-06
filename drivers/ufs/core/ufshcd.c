@@ -343,8 +343,8 @@ static void ufshcd_hba_vreg_set_hpm(struct ufs_hba *hba);
 
 static inline void ufshcd_enable_irq(struct ufs_hba *hba)
 {
-	pr_info("liuqin-ufs: enter %s\n", __func__);
-	pr_info("liuqin-ufs: enter %s\n", __func__);
+	pr_emerg("liuqin-ufs: enter %s\n", __func__);
+	pr_emerg("liuqin-ufs: enter %s\n", __func__);
 	if (!hba->is_irq_enabled) {
 		enable_irq(hba->irq);
 		hba->is_irq_enabled = true;
@@ -4869,7 +4869,7 @@ start:
 
 int ufshcd_hba_enable(struct ufs_hba *hba)
 {
-	pr_info("liuqin-ufs: enter %s\n", __func__);
+	pr_emerg("liuqin-ufs: enter %s\n", __func__);
 	int ret;
 
 	if (hba->quirks & UFSHCI_QUIRK_BROKEN_HCE) {
@@ -4966,7 +4966,7 @@ EXPORT_SYMBOL_GPL(ufshcd_update_evt_hist);
  */
 static int ufshcd_link_startup(struct ufs_hba *hba)
 {
-	pr_info("liuqin-ufs: enter %s\n", __func__);
+	pr_emerg("liuqin-ufs: enter %s\n", __func__);
 	int ret;
 	int retries = DME_LINKSTARTUP_RETRIES;
 	bool link_startup_again = false;
@@ -8777,7 +8777,7 @@ static void ufshcd_set_timestamp_attr(struct ufs_hba *hba)
  */
 static int ufshcd_add_lus(struct ufs_hba *hba)
 {
-	pr_info("liuqin-ufs: enter %s\n", __func__);
+	pr_emerg("liuqin-ufs: enter %s\n", __func__);
 	int ret;
 
 	/* Add required well known logical units to scsi mid layer */
@@ -10505,7 +10505,7 @@ static int ufshcd_set_dma_mask(struct ufs_hba *hba)
  */
 int ufshcd_alloc_host(struct device *dev, struct ufs_hba **hba_handle)
 {
-	pr_info("liuqin-ufs: enter %s\n", __func__);
+	pr_emerg("liuqin-ufs: enter %s\n", __func__);
 	struct Scsi_Host *host;
 	struct ufs_hba *hba;
 	int err = 0;
@@ -10563,7 +10563,7 @@ static const struct blk_mq_ops ufshcd_tmf_ops = {
  */
 int ufshcd_init(struct ufs_hba *hba, void __iomem *mmio_base, unsigned int irq)
 {
-	pr_info("liuqin-ufs: enter %s\n", __func__);
+	pr_emerg("liuqin-ufs: enter %s\n", __func__);
 	int err;
 	struct Scsi_Host *host = hba->host;
 	struct device *dev = hba->dev;
