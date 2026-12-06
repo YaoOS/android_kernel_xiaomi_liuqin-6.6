@@ -30,10 +30,24 @@
 #include <linux/delay.h>
 #include <linux/smp.h>
 #include <linux/panic.h>
+#include <linux/sched/debug.h>
+#include <linux/sched.h>
+
+/*
+ * kernel/hung_task.c exposes only the timeout as a global; hung_task_panic and
+ * the check interval are static and there is no __setup() for any of them, so
+ * they cannot be armed from the cmdline.  Arm the timeout from here instead:
+ * after five seconds in TASK_UNINTERRUPTIBLE the detector prints the blocked
+ * task and its stack with sched_show_task(), which is the only way this arm64
+ * tree can show what a wedged probe thread is waiting on -- arch_trigger_cpumask
+ * _backtrace() is not implemented here, so every trigger_*_backtrace() helper is
+ * a stub and the NMI path cannot dump a hard-locked CPU.
+ */
+extern unsigned long sysctl_hung_task_timeout_secs;
 
 #define LIUQIN_HB_PERIOD_MS	1000
 #define LIUQIN_WATCH_PERIOD_MS	500
-#define LIUQIN_HB_STALL_JIFFIES	(HZ + HZ / 2)
+#define LIUQIN_HB_STALL_JIFFIES	(HZ * 5 / 2)
 
 static DEFINE_PER_CPU(struct hrtimer, liuqin_hb_timer);
 static DEFINE_PER_CPU(atomic_t, liuqin_hb_count);
@@ -73,6 +87,8 @@ static int liuqin_watch_fn(void *data)
 			if (jiffies - last > LIUQIN_HB_STALL_JIFFIES) {
 				pr_emerg("LIUQIN>> fast-lockup cpu%d stalled j=%lu last=%lu\n",
 					 cpu, jiffies, last);
+				pr_emerg("LIUQIN>> dumping TASK_UNINTERRUPTIBLE tasks\n");
+				show_state_filter(TASK_UNINTERRUPTIBLE);
 				panic("LIUQIN fast lockup: cpu%d heartbeat stalled", cpu);
 			}
 		}
@@ -84,10 +100,11 @@ static int __init liuqin_diag6_init(void)
 {
 	struct task_struct *task;
 
+	sysctl_hung_task_timeout_secs = 5;
 	on_each_cpu(liuqin_hb_start_cpu, NULL, 1);
 	task = kthread_run(liuqin_watch_fn, NULL, "liuqin_watch");
-	pr_emerg("LIUQIN>> diag6 armed cpus=%d watcher=%d\n",
-		 num_online_cpus(), task ? 0 : -1);
+	pr_emerg("LIUQIN>> diag6 armed cpus=%d watcher=%d hung_task=%lus\n",
+		 num_online_cpus(), task ? 0 : -1, sysctl_hung_task_timeout_secs);
 	return 0;
 }
 late_initcall(liuqin_diag6_init);
