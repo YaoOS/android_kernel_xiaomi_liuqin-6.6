@@ -342,6 +342,7 @@ EXPORT_SYMBOL_GPL(ufshcd_init_pwr_dev_param);
 int ufshcd_pltfrm_init(struct platform_device *pdev,
 		       const struct ufs_hba_variant_ops *vops)
 {
+	pr_info("liuqin-ufs: enter %s\n", __func__);
 	struct ufs_hba *hba;
 	void __iomem *mmio_base;
 	int irq, err;

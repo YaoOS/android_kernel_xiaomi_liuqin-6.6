@@ -948,6 +948,7 @@ static void ufs_qcom_select_unipro_mode(struct ufs_qcom_host *host)
 
 static int ufs_qcom_phy_power_on(struct ufs_hba *hba)
 {
+	pr_info("liuqin-ufs: enter %s\n", __func__);
 	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
 	struct phy *phy = host->generic_phy;
 	int ret = 0;
@@ -1082,6 +1083,7 @@ static int ufs_qcom_phy_power_off(struct ufs_hba *hba)
 
 static int ufs_qcom_power_up_sequence(struct ufs_hba *hba)
 {
+	pr_info("liuqin-ufs: enter %s\n", __func__);
 	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
 	struct ufs_qcom_dev_params *host_pwr_cap = &host->host_pwr_cap;
 	struct phy *phy = host->generic_phy;
@@ -1128,6 +1130,7 @@ out:
  */
 static int ufs_qcom_enable_hw_clk_gating(struct ufs_hba *hba)
 {
+	pr_info("liuqin-ufs: enter %s\n", __func__);
 	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
 	int err = 0;
 	struct device *dev = hba->dev;
@@ -1224,6 +1227,7 @@ static void ufs_qcom_force_mem_config(struct ufs_hba *hba)
 static int ufs_qcom_hce_enable_notify(struct ufs_hba *hba,
 				      enum ufs_notify_change_status status)
 {
+	pr_info("liuqin-ufs: enter %s\n", __func__);
 	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
 	int err = 0;
 
@@ -1609,6 +1613,7 @@ static void ufs_qcom_validate_link_params(struct ufs_hba *hba)
 static int ufs_qcom_link_startup_notify(struct ufs_hba *hba,
 					enum ufs_notify_change_status status)
 {
+	pr_info("liuqin-ufs: enter %s\n", __func__);
 	int err = 0;
 	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
 	struct phy *phy = host->generic_phy;
@@ -2321,6 +2326,7 @@ static int ufs_qcom_pwr_change_notify(struct ufs_hba *hba,
 				struct ufs_pa_layer_attr *dev_max_params,
 				struct ufs_pa_layer_attr *dev_req_params)
 {
+	pr_info("liuqin-ufs: enter %s\n", __func__);
 	u32 val;
 	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
 	struct phy *phy = host->generic_phy;
@@ -2768,6 +2774,7 @@ static void ufs_qcom_wait_for_cq_hp_update(struct ufs_hba *hba)
 static int ufs_qcom_setup_clocks(struct ufs_hba *hba, bool on,
 				 enum ufs_notify_change_status status)
 {
+	pr_info("liuqin-ufs: enter %s\n", __func__);
 	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
 	int err = 0;
 	struct phy *phy;
@@ -4055,6 +4062,7 @@ static struct ufs_vreg *ufs_qcom_setup_vreg_to_enable(struct ufs_qcom_host *host
  */
 static int ufs_qcom_init(struct ufs_hba *hba)
 {
+	pr_info("liuqin-ufs: enter %s\n", __func__);
 	int err;
 	int trace_ret;
 	struct device *dev = hba->dev;
@@ -6487,7 +6495,9 @@ static int ufs_qcom_probe(struct platform_device *pdev)
 	}
 
 	/* Perform generic probe */
+	pr_info("liuqin-ufs: before pltfrm_init\n");
 	err = ufshcd_pltfrm_init(pdev, &ufs_hba_qcom_vops);
+	pr_info("liuqin-ufs: after pltfrm_init err %d\n", err);
 	if (err) {
 		dev_err(dev, "liuqin: ufs probe platform-init err %d\n", err);
 		return dev_err_probe(dev, err, "ufshcd_pltfrm_init() failed\n");
