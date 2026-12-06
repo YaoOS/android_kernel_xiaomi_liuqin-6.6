@@ -786,6 +786,7 @@ static int ufs_qcom_phy_is_pcs_ready(struct ufs_qcom_phy *ufs_qcom_phy)
 
 int ufs_qcom_phy_power_on(struct phy *generic_phy)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufs_qcom_phy_power_on\n");
 	struct ufs_qcom_phy *phy_common = get_ufs_qcom_phy(generic_phy);
 	struct device *dev = phy_common->dev;
 	int err;
@@ -876,6 +877,7 @@ EXPORT_SYMBOL(ufs_qcom_phy_power_on);
 
 int ufs_qcom_phy_power_off(struct phy *generic_phy)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufs_qcom_phy_power_off\n");
 	struct ufs_qcom_phy *phy_common = get_ufs_qcom_phy(generic_phy);
 
 	phy_common->phy_spec_ops->power_control(phy_common, false);

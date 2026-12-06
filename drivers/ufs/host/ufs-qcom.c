@@ -761,6 +761,7 @@ static void ufs_qcom_disable_lane_clks(struct ufs_qcom_host *host)
 
 static int ufs_qcom_enable_lane_clks(struct ufs_qcom_host *host)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufs_qcom_enable_lane_clks\n");
 	int err;
 	struct device *dev = host->hba->dev;
 
@@ -896,6 +897,7 @@ out:
 
 static int ufs_qcom_check_hibern8(struct ufs_hba *hba)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufs_qcom_check_hibern8\n");
 	int err;
 	u32 tx_fsm_val = 0;
 	unsigned long timeout = jiffies + msecs_to_jiffies(HBRN8_POLL_TOUT_MS);
@@ -948,6 +950,7 @@ static void ufs_qcom_select_unipro_mode(struct ufs_qcom_host *host)
 
 static int ufs_qcom_phy_power_on(struct ufs_hba *hba)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufs_qcom_phy_power_on\n");
 	pr_emerg("liuqin-ufs: enter %s\n", __func__);
 	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
 	struct phy *phy = host->generic_phy;
@@ -1063,6 +1066,7 @@ out:
 
 static int ufs_qcom_phy_power_off(struct ufs_hba *hba)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufs_qcom_phy_power_off\n");
 	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
 	struct phy *phy = host->generic_phy;
 	int ret = 0;
@@ -1613,6 +1617,7 @@ static void ufs_qcom_validate_link_params(struct ufs_hba *hba)
 static int ufs_qcom_link_startup_notify(struct ufs_hba *hba,
 					enum ufs_notify_change_status status)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufs_qcom_link_startup_notify\n");
 	pr_emerg("liuqin-ufs: enter %s\n", __func__);
 	int err = 0;
 	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
@@ -2193,6 +2198,7 @@ static struct __ufs_qcom_bw_table ufs_qcom_get_bw_table(struct ufs_qcom_host *ho
 
 static int ufs_qcom_icc_update_bw(struct ufs_qcom_host *host)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufs_qcom_icc_update_bw\n");
 	struct __ufs_qcom_bw_table bw_table;
 
 	bw_table = ufs_qcom_get_bw_table(host);
@@ -2591,6 +2597,7 @@ static u32 ufs_qcom_get_ufs_hci_version(struct ufs_hba *hba)
 
 static int ufs_qcom_icc_init(struct ufs_qcom_host *host)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufs_qcom_icc_init\n");
 	struct device *dev = host->hba->dev;
 	int ret;
 
@@ -2774,6 +2781,7 @@ static void ufs_qcom_wait_for_cq_hp_update(struct ufs_hba *hba)
 static int ufs_qcom_setup_clocks(struct ufs_hba *hba, bool on,
 				 enum ufs_notify_change_status status)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufs_qcom_setup_clocks\n");
 	pr_emerg("liuqin-ufs: enter %s\n", __func__);
 	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
 	int err = 0;
@@ -4062,6 +4070,7 @@ static struct ufs_vreg *ufs_qcom_setup_vreg_to_enable(struct ufs_qcom_host *host
  */
 static int ufs_qcom_init(struct ufs_hba *hba)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufs_qcom_init\n");
 	pr_emerg("liuqin-ufs: enter %s\n", __func__);
 	int err;
 	int trace_ret;
@@ -5353,6 +5362,7 @@ static void ufs_qcom_parse_wb(struct ufs_qcom_host *host)
  */
 static int ufs_qcom_device_reset(struct ufs_hba *hba)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufs_qcom_device_reset\n");
 	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
 	int ret = 0;
 
@@ -6328,6 +6338,7 @@ static void ufs_qcom_update_sdev(void *param, struct scsi_device *sdev)
  */
 static void ufs_qcom_register_hooks(void)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufs_qcom_register_hooks\n");
 	register_trace_android_vh_ufs_send_command(ufs_qcom_hook_send_command,
 						NULL);
 	register_trace_android_vh_ufs_compl_command(
@@ -6450,6 +6461,7 @@ static int ufs_crypto_probe_check(struct device *dev)
  */
 static int ufs_qcom_probe(struct platform_device *pdev)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufs_qcom_probe\n");
 	int err = 0;
 	struct device *dev = &pdev->dev;
 	struct device_node *np = dev->of_node;
@@ -6495,9 +6507,9 @@ static int ufs_qcom_probe(struct platform_device *pdev)
 	}
 
 	/* Perform generic probe */
-	pr_info("liuqin-ufs: before pltfrm_init\n");
+	pr_emerg("liuqin-ufs: before pltfrm_init\n");
 	err = ufshcd_pltfrm_init(pdev, &ufs_hba_qcom_vops);
-	pr_info("liuqin-ufs: after pltfrm_init err %d\n", err);
+	pr_emerg("liuqin-ufs: after pltfrm_init err %d\n", err);
 	if (err) {
 		dev_err(dev, "liuqin: ufs probe platform-init err %d\n", err);
 		return dev_err_probe(dev, err, "ufshcd_pltfrm_init() failed\n");

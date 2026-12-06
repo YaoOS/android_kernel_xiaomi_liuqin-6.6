@@ -270,6 +270,7 @@ static struct ufs_qcom_phy_specific_ops phy_v4_ops = {
 
 static int ufs_qcom_phy_qmp_v4_probe(struct platform_device *pdev)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufs_qcom_phy_qmp_v4_probe\n");
 	struct device *dev = &pdev->dev;
 	struct phy *generic_phy;
 	struct ufs_qcom_phy_qmp_v4 *phy;

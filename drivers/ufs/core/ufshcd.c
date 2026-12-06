@@ -2335,6 +2335,7 @@ int ufshcd_copy_query_response(struct ufs_hba *hba, struct ufshcd_lrb *lrbp)
  */
 static inline int ufshcd_hba_capabilities(struct ufs_hba *hba)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufshcd_hba_capabilities\n");
 	int err;
 
 	hba->capabilities = ufshcd_readl(hba, REG_CONTROLLER_CAPABILITIES);
@@ -3303,6 +3304,7 @@ EXPORT_SYMBOL_GPL(ufshcd_query_flag_retry);
 int ufshcd_query_flag(struct ufs_hba *hba, enum query_opcode opcode,
 			enum flag_idn idn, u8 index, bool *flag_res)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufshcd_query_flag\n");
 	struct ufs_query_req *request = NULL;
 	struct ufs_query_res *response = NULL;
 	int err, selector = 0;
@@ -3807,6 +3809,7 @@ static int ufshcd_get_ref_clk_gating_wait(struct ufs_hba *hba)
  */
 static int ufshcd_memory_alloc(struct ufs_hba *hba)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufshcd_memory_alloc\n");
 	size_t utmrdl_size, utrdl_size, ucdl_size;
 
 	/* Allocate memory for UTP command descriptors */
@@ -3895,6 +3898,7 @@ out:
  */
 static void ufshcd_host_memory_configure(struct ufs_hba *hba)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufshcd_host_memory_configure\n");
 	struct utp_transfer_req_desc *utrdlp;
 	dma_addr_t cmd_desc_dma_addr;
 	dma_addr_t cmd_desc_element_addr;
@@ -3954,6 +3958,7 @@ static void ufshcd_host_memory_configure(struct ufs_hba *hba)
  */
 static int ufshcd_dme_link_startup(struct ufs_hba *hba)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufshcd_dme_link_startup\n");
 	struct uic_command uic_cmd = {0};
 	int ret;
 
@@ -4201,6 +4206,7 @@ EXPORT_SYMBOL_GPL(ufshcd_dme_get_attr);
  */
 static int ufshcd_uic_pwr_ctrl(struct ufs_hba *hba, struct uic_command *cmd)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufshcd_uic_pwr_ctrl\n");
 	DECLARE_COMPLETION_ONSTACK(uic_async_done);
 	unsigned long flags;
 	u8 status;
@@ -4383,6 +4389,7 @@ EXPORT_SYMBOL_GPL(ufshcd_link_recovery);
 
 int ufshcd_uic_hibern8_enter(struct ufs_hba *hba)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufshcd_uic_hibern8_enter\n");
 	int ret;
 	struct uic_command uic_cmd = {0};
 	ktime_t start = ktime_get();
@@ -4777,6 +4784,7 @@ EXPORT_SYMBOL_GPL(ufshcd_make_hba_operational);
  */
 void ufshcd_hba_stop(struct ufs_hba *hba)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufshcd_hba_stop\n");
 	unsigned long flags;
 	int err;
 
@@ -4869,6 +4877,7 @@ start:
 
 int ufshcd_hba_enable(struct ufs_hba *hba)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufshcd_hba_enable\n");
 	pr_emerg("liuqin-ufs: enter %s\n", __func__);
 	int ret;
 
@@ -4966,6 +4975,7 @@ EXPORT_SYMBOL_GPL(ufshcd_update_evt_hist);
  */
 static int ufshcd_link_startup(struct ufs_hba *hba)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufshcd_link_startup\n");
 	pr_emerg("liuqin-ufs: enter %s\n", __func__);
 	int ret;
 	int retries = DME_LINKSTARTUP_RETRIES;
@@ -7244,6 +7254,7 @@ static int ufshcd_issue_devman_upiu_cmd(struct ufs_hba *hba,
 					enum dev_cmd_type cmd_type,
 					enum query_opcode desc_op)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufshcd_issue_devman_upiu_cmd\n");
 	const u32 tag = hba->reserved_slot;
 	struct ufshcd_lrb *lrbp;
 	int err = 0;
@@ -8107,6 +8118,7 @@ static inline void ufshcd_blk_pm_runtime_init(struct scsi_device *sdev)
  */
 static int ufshcd_scsi_add_wlus(struct ufs_hba *hba)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufshcd_scsi_add_wlus\n");
 	int ret = 0;
 	struct scsi_device *sdev_boot, *sdev_rpmb;
 
@@ -8777,6 +8789,7 @@ static void ufshcd_set_timestamp_attr(struct ufs_hba *hba)
  */
 static int ufshcd_add_lus(struct ufs_hba *hba)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufshcd_add_lus\n");
 	pr_emerg("liuqin-ufs: enter %s\n", __func__);
 	int ret;
 
@@ -9059,6 +9072,7 @@ out:
  */
 static void ufshcd_async_scan(void *data, async_cookie_t cookie)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufshcd_async_scan\n");
 	struct ufs_hba *hba = (struct ufs_hba *)data;
 	int ret;
 
@@ -9463,6 +9477,7 @@ static void ufshcd_variant_hba_exit(struct ufs_hba *hba)
 
 static int ufshcd_hba_init(struct ufs_hba *hba)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufshcd_hba_init\n");
 	int err;
 	const char *stage = "hba-regulator";
 
@@ -10487,6 +10502,7 @@ EXPORT_SYMBOL_GPL(ufshcd_dealloc_host);
  */
 static int ufshcd_set_dma_mask(struct ufs_hba *hba)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufshcd_set_dma_mask\n");
 	if (hba->android_quirks & UFSHCD_ANDROID_QUIRK_36BIT_ADDRESS_DMA)
 		return dma_set_mask_and_coherent(hba->dev, DMA_BIT_MASK(36));
 	if (hba->capabilities & MASK_64_ADDRESSING_SUPPORT) {
@@ -10505,6 +10521,7 @@ static int ufshcd_set_dma_mask(struct ufs_hba *hba)
  */
 int ufshcd_alloc_host(struct device *dev, struct ufs_hba **hba_handle)
 {
+	pr_emerg("LIUQIN>> ufs-fn ufshcd_alloc_host\n");
 	pr_emerg("liuqin-ufs: enter %s\n", __func__);
 	struct Scsi_Host *host;
 	struct ufs_hba *hba;
