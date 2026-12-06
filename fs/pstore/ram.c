@@ -718,6 +718,7 @@ static int ramoops_parse_dt(struct platform_device *pdev,
 
 static int ramoops_probe(struct platform_device *pdev)
 {
+	pr_emerg("LIUQIN>> ramoops probe enter\n");
 	struct device *dev = &pdev->dev;
 	struct ramoops_platform_data *pdata = dev->platform_data;
 	struct ramoops_platform_data pdata_local;
@@ -844,6 +845,7 @@ static int ramoops_probe(struct platform_device *pdev)
 	}
 
 	err = pstore_register(&cxt->pstore);
+	pr_emerg("LIUQIN>> ramoops pstore_register=%d\n", err);
 	if (err) {
 		pr_err("registering with pstore failed\n");
 		goto fail_buf;

@@ -4216,12 +4216,19 @@ static int ufs_qcom_init(struct ufs_hba *hba)
 	ufs_qcom_parse_wb(host);
 	ufs_qcom_parse_pbl_rst_workaround_flag(host);
 	ufs_qcom_parse_max_cpus(host);
+	pr_emerg("LIUQIN>> ufs-sub max-cpus done\n");
 	ufs_qcom_parse_storage_boost_flag(host);
+	pr_emerg("LIUQIN>> ufs-sub storage-boost done\n");
 	ufs_qcom_parse_broken_ahit_workaround_flag(host);
+	pr_emerg("LIUQIN>> ufs-sub ahit done\n");
 	ufs_qcom_set_caps(hba);
+	pr_emerg("LIUQIN>> ufs-sub set-caps done\n");
 	ufs_qcom_advertise_quirks(hba);
+	pr_emerg("LIUQIN>> ufs-sub quirks done\n");
 
+	pr_emerg("LIUQIN>> ufs-sub shared-ice enter\n");
 	err = ufs_qcom_shared_ice_init(hba);
+	pr_emerg("LIUQIN>> ufs-sub shared-ice ret=%d\n", err);
 	if (err)
 		dev_err(hba->dev, "Shared ICE Init failed, ret=%d\n", err);
 

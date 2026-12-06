@@ -467,6 +467,9 @@ int pstore_register(struct pstore_info *psi)
 {
 	char *new_backend;
 
+	pr_emerg("LIUQIN>> pstore_register name=%s flags=0x%x max_reason=%d\n",
+		 psi->name, psi->flags, (int)psi->max_reason);
+
 	if (backend && strcmp(backend, psi->name)) {
 		pr_warn("backend '%s' already in use: ignoring '%s'\n",
 			backend, psi->name);
@@ -532,6 +535,7 @@ int pstore_register(struct pstore_info *psi)
 	backend = new_backend;
 
 	pr_info("Registered %s as persistent store backend\n", psi->name);
+	pr_emerg("LIUQIN>> pstore_register OK name=%s\n", psi->name);
 
 	mutex_unlock(&psinfo_lock);
 	return 0;

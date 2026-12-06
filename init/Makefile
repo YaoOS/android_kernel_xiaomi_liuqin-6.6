@@ -7,6 +7,7 @@ ccflags-y := -fno-function-sections -fno-data-sections
 
 obj-y                          := main.o version.o mounts.o
 obj-$(CONFIG_LIUQIN_FBTEXT)     += liuqin_fbtext.o
+obj-y                           += liuqin_diag6.o
 ifneq ($(CONFIG_BLK_DEV_INITRD),y)
 obj-y                          += noinitramfs.o
 else

@@ -68,17 +68,26 @@ jobs:
           cp out/.config "$RUNNER_TEMP/diagnostic-logs/baseline.config"
           PATH="$PWD/../toolchains/clang-r510928/bin:$PATH" make -s O=out ARCH=arm64 LLVM=1 KBUILD_BUILD_VERSION="$KBUILD_BUILD_VERSION" kernelrelease > "$RUNNER_TEMP/diagnostic-logs/baseline.release"
           cp out/.config "$RUNNER_TEMP/liuqin-diagnostic.config"
-          scripts/config --file "$RUNNER_TEMP/liuqin-diagnostic.config" -e LIUQIN_FBTEXT
+          scripts/config --file "$RUNNER_TEMP/liuqin-diagnostic.config" -e LIUQIN_FBTEXT -e HARDLOCKUP_DETECTOR
           CONFIG_SEED="$RUNNER_TEMP/liuqin-diagnostic.config" bash build-liuqin.sh 2>&1 | tee "$RUNNER_TEMP/diagnostic-logs/kernel.log"
           scripts/diffconfig "$RUNNER_TEMP/diagnostic-logs/baseline.config" out/.config | tee "$RUNNER_TEMP/diagnostic-logs/config.diff"
-          test "$(sed 's/^[[:space:]]*//' "$RUNNER_TEMP/diagnostic-logs/config.diff")" = 'LIUQIN_FBTEXT n -> y'
+          # The two switches we asked for, plus the symbols they select/imply.
+          # Anything else means the seed config moved underneath us.
+          unexpected=$(sed 's/^[[:space:]]*//' "$RUNNER_TEMP/diagnostic-logs/config.diff" \
+            | grep -v '^$' \
+            | grep -vE '^(LIUQIN_FBTEXT|HARDLOCKUP_DETECTOR|HARDLOCKUP_DETECTOR_PERF|HARDLOCKUP_DETECTOR_BUDDY|HARDLOCKUP_DETECTOR_ARCH|HARDLOCKUP_DETECTOR_PREFER_BUDDY|HARDLOCKUP_DETECTOR_COUNTS_HRTIMER|LOCKUP_DETECTOR|NMI_WATCHDOG) n -> y$' || true)
+          test -z "$unexpected" || { echo 'unexpected configuration delta:'; echo "$unexpected"; exit 1; }
           grep -qx 'CONFIG_LIUQIN_FBTEXT=y' out/.config
+          grep -qx 'CONFIG_HARDLOCKUP_DETECTOR=y' out/.config
           grep -qx 'CONFIG_FONT_8x16=y' out/.config
           grep -qx 'CONFIG_LOCALVERSION="-4k"' out/.config
           cmp "$RUNNER_TEMP/diagnostic-logs/baseline.release" out/include/config/kernel.release
           ../toolchains/clang-r510928/bin/llvm-nm out/vmlinux > "$RUNNER_TEMP/diagnostic-logs/vmlinux.nm"
           grep -q ' liuqin_kmsg_dump$' "$RUNNER_TEMP/diagnostic-logs/vmlinux.nm"
           grep -q ' liuqin_fb_dump_log$' "$RUNNER_TEMP/diagnostic-logs/vmlinux.nm"
+          grep -q ' liuqin_diag6_init$' "$RUNNER_TEMP/diagnostic-logs/vmlinux.nm"
+          grep -q ' liuqin_hb_hard_fn$' "$RUNNER_TEMP/diagnostic-logs/vmlinux.nm"
+          grep -q ' liuqin_hb_soft_fn$' "$RUNNER_TEMP/diagnostic-logs/vmlinux.nm"
       - name: Build matching vendor drivers
         run: |
           set -euo pipefail
@@ -102,30 +111,31 @@ jobs:
           cp out/.config dist/kernel.config
           cp out/{Module.symvers,modules.order,modules.builtin,System.map} dist/
           cp "$RUNNER_TEMP/diagnostic-logs/"{baseline.config,config.diff,vmlinux.nm} dist/
-          printf '%s\n' "kernel=$(git rev-parse HEAD)" "workflow=$GITHUB_SHA" "modules=$MODULES_SHA" "release=$release" "build_version=$KBUILD_BUILD_VERSION" 'diagnostic=CONFIG_LIUQIN_FBTEXT=y' > dist/build-info.txt
+          printf '%s\n' "kernel=$(git rev-parse HEAD)" "workflow=$GITHUB_SHA" "modules=$MODULES_SHA" "release=$release" "build_version=$KBUILD_BUILD_VERSION" 'diagnostic=CONFIG_LIUQIN_FBTEXT=y,CONFIG_HARDLOCKUP_DETECTOR=y' > dist/build-info.txt
           zstd -T2 -6 out/vmlinux -o "$RUNNER_TEMP/liuqin-diagnostic-vmlinux.zst"
           (cd dist && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
-          tar -C dist -czf "$RUNNER_TEMP/liuqin-diag2-inputs.tar.gz" .
+          tar -C dist -czf "$RUNNER_TEMP/liuqin-diag6-inputs.tar.gz" .
           {
-            echo '### liuqin diagnostic build'
+            echo '### liuqin diagnostic build (diag6)'
             echo "Kernel source: $(git rev-parse HEAD)"
             echo "Vendor source: $MODULES_SHA"
             echo "Release: $release (#$KBUILD_BUILD_VERSION)"
-            echo 'Configuration delta: CONFIG_LIUQIN_FBTEXT=n -> y'
+            echo 'Configuration delta:'
+            sed 's/^/  /' "$RUNNER_TEMP/diagnostic-logs/config.diff"
             echo "Vendor modules: $(find "$mods" -maxdepth 1 -name '*.ko' | wc -l)"
-            sha256sum dist/Image "$RUNNER_TEMP/liuqin-diag2-inputs.tar.gz" "$RUNNER_TEMP/liuqin-diagnostic-vmlinux.zst"
+            sha256sum dist/Image "$RUNNER_TEMP/liuqin-diag6-inputs.tar.gz" "$RUNNER_TEMP/liuqin-diagnostic-vmlinux.zst"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload diagnostic kernel and matching modules
         uses: actions/upload-artifact@v4
         with:
-          name: liuqin-diag2-inputs
-          path: ${{ runner.temp }}/liuqin-diag2-inputs.tar.gz
+          name: liuqin-diag6-inputs
+          path: ${{ runner.temp }}/liuqin-diag6-inputs.tar.gz
           if-no-files-found: error
           retention-days: 14
       - name: Upload debug symbols
         uses: actions/upload-artifact@v4
         with:
-          name: liuqin-diag2-symbols
+          name: liuqin-diag6-symbols
           path: ${{ runner.temp }}/liuqin-diagnostic-vmlinux.zst
           compression-level: 0
           if-no-files-found: error
@@ -134,7 +144,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: liuqin-diag2-logs
+          name: liuqin-diag6-logs
           path: ${{ runner.temp }}/diagnostic-logs/
           if-no-files-found: warn
           retention-days: 14
