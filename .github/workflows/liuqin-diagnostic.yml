@@ -34,6 +34,33 @@ jobs:
           sudo apt-get install -y bc bison build-essential ccache flex libelf-dev libssl-dev dwarves device-tree-compiler kmod lz4 rsync zstd
           mkdir -p "$RUNNER_TEMP/diagnostic-logs"
           df -h .
+      - name: Fetch AOSP clang r510928 with resume and integrity check
+        run: |
+          set -euo pipefail
+          TC="$GITHUB_WORKSPACE/../toolchains"
+          TARBALL="$TC/clang-r510928.tar.gz"
+          URL="https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/tags/android-15.0.0_r1/clang-r510928.tar.gz"
+          mkdir -p "$TC/clang-r510928"
+          # A bare `curl -L --fail` inside build-liuqin.sh stalled at 261M and
+          # then failed with "gzip: stdin: unexpected end of file". Resume on
+          # stall and only proceed once the gzip stream verifies end to end.
+          for attempt in 1 2 3 4 5 6 7 8; do
+            curl -L --fail --connect-timeout 30 \
+                 --speed-time 45 --speed-limit 20000 \
+                 -C - -o "$TARBALL" "$URL" || true
+            if gzip -t "$TARBALL" 2>/dev/null; then
+              echo "tarball complete on attempt $attempt"
+              break
+            fi
+            echo "attempt $attempt: tarball incomplete, resuming"
+            sleep 5
+          done
+          gzip -t "$TARBALL"
+          tar -C "$TC/clang-r510928" -xf "$TARBALL"
+          rm -f "$TARBALL"
+          test -x "$TC/clang-r510928/bin/clang"
+          "$TC/clang-r510928/bin/clang" --version | head -2
+          df -h .
       - name: Build diagnostic kernel with screen panic text
         run: |
           set -euo pipefail
