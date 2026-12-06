@@ -609,6 +609,7 @@ static void liuqin_kmsg_dump(struct kmsg_dumper *dumper,
 		atomic_set(&liuqin_dump_busy, 0);
 }
 
+#define LIUQIN_PERIODIC_MAX 400
 static struct kmsg_dumper liuqin_dumper;
 static struct delayed_work liuqin_dump_work;
 
@@ -621,15 +622,12 @@ static void liuqin_periodic_dump(struct work_struct *work)
 {
 	static int snapshots;
 
-	/* The raw splash logger is only a fallback, not a second display owner. */
-	if (READ_ONCE(liuqin_fb_fbdev))
+	/* DIAGNOSTIC: paint continuously so a hang/watchdog reset still leaves
+	 * the last kernel lines readable on the panel. */
+	if (++snapshots > LIUQIN_PERIODIC_MAX)
 		return;
 	liuqin_kmsg_dump(NULL, KMSG_DUMP_OOPS);
-
-	/* A few snapshots are enough to show where things stall; after that the
-	 * screen stays put so it can actually be read. */
-	if (++snapshots < 3)
-		schedule_delayed_work(&liuqin_dump_work, msecs_to_jiffies(8000));
+	schedule_delayed_work(&liuqin_dump_work, msecs_to_jiffies(3000));
 }
 
 static int __init liuqin_fbtext_init(void)
@@ -651,6 +649,7 @@ static int __init liuqin_fbtext_init(void)
 	kmsg_dump_register(&liuqin_dumper);
 
 	INIT_DELAYED_WORK(&liuqin_dump_work, liuqin_periodic_dump);
+	schedule_delayed_work(&liuqin_dump_work, msecs_to_jiffies(6000));
 	/* Keep panic/oops dumps only: periodic painting overwrote the bootloader
 	 * splash and made the whole first screen look gray. */
 

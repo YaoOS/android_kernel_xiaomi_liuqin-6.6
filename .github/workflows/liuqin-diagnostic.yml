@@ -1,4 +1,4 @@
-name: liuqin diagnostic kernel and matching modules
+name: liuqin diagnostic kernel (periodic fb dump) and matching modules
 on:
   workflow_dispatch:
   push:
@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c35592cffbd5f7a0ee54024d37a4a2d868a5d40d
+          ref: ${{ github.sha }}
           persist-credentials: false
       - name: Prepare hosted runner
         run: |
@@ -78,7 +78,7 @@ jobs:
           printf '%s\n' "kernel=$(git rev-parse HEAD)" "workflow=$GITHUB_SHA" "modules=$MODULES_SHA" "release=$release" "build_version=$KBUILD_BUILD_VERSION" 'diagnostic=CONFIG_LIUQIN_FBTEXT=y' > dist/build-info.txt
           zstd -T2 -6 out/vmlinux -o "$RUNNER_TEMP/liuqin-diagnostic-vmlinux.zst"
           (cd dist && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
-          tar -C dist -czf "$RUNNER_TEMP/liuqin-diagnostic-inputs.tar.gz" .
+          tar -C dist -czf "$RUNNER_TEMP/liuqin-diag2-inputs.tar.gz" .
           {
             echo '### liuqin diagnostic build'
             echo "Kernel source: $(git rev-parse HEAD)"
@@ -86,19 +86,19 @@ jobs:
             echo "Release: $release (#$KBUILD_BUILD_VERSION)"
             echo 'Configuration delta: CONFIG_LIUQIN_FBTEXT=n -> y'
             echo "Vendor modules: $(find "$mods" -maxdepth 1 -name '*.ko' | wc -l)"
-            sha256sum dist/Image "$RUNNER_TEMP/liuqin-diagnostic-inputs.tar.gz" "$RUNNER_TEMP/liuqin-diagnostic-vmlinux.zst"
+            sha256sum dist/Image "$RUNNER_TEMP/liuqin-diag2-inputs.tar.gz" "$RUNNER_TEMP/liuqin-diagnostic-vmlinux.zst"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload diagnostic kernel and matching modules
         uses: actions/upload-artifact@v4
         with:
-          name: liuqin-diagnostic-inputs
-          path: ${{ runner.temp }}/liuqin-diagnostic-inputs.tar.gz
+          name: liuqin-diag2-inputs
+          path: ${{ runner.temp }}/liuqin-diag2-inputs.tar.gz
           if-no-files-found: error
           retention-days: 14
       - name: Upload debug symbols
         uses: actions/upload-artifact@v4
         with:
-          name: liuqin-diagnostic-symbols
+          name: liuqin-diag2-symbols
           path: ${{ runner.temp }}/liuqin-diagnostic-vmlinux.zst
           compression-level: 0
           if-no-files-found: error
@@ -107,7 +107,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: liuqin-diagnostic-logs
+          name: liuqin-diag2-logs
           path: ${{ runner.temp }}/diagnostic-logs/
           if-no-files-found: warn
           retention-days: 14
