@@ -649,7 +649,10 @@ static int __init liuqin_fbtext_init(void)
 	kmsg_dump_register(&liuqin_dumper);
 
 	INIT_DELAYED_WORK(&liuqin_dump_work, liuqin_periodic_dump);
-	schedule_delayed_work(&liuqin_dump_work, msecs_to_jiffies(6000));
+	/* diag4: never arm the periodic repaint. It draws the whole kmsg ring
+	 * buffer over the fbcon console, so the two outputs overlap and the
+	 * screen becomes unreadable. fbcon alone is the observation channel.
+	 */
 	/* Keep panic/oops dumps only: periodic painting overwrote the bootloader
 	 * splash and made the whole first screen look gray. */
 

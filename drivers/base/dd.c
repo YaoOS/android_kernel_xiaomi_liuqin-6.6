@@ -605,6 +605,7 @@ static int call_driver_probe(struct device *dev, struct device_driver *drv)
 #define LIUQIN_SEEN_SLOTS 512
 static struct device *liuqin_seen[LIUQIN_SEEN_SLOTS];
 static int liuqin_seen_n;
+static unsigned int liuqin_probe_seq;
 
 static bool liuqin_probe_first_time(struct device *dev)
 {
@@ -622,8 +623,14 @@ static bool liuqin_probe_first_time(struct device *dev)
 
 static int really_probe(struct device *dev, struct device_driver *drv)
 {
-	if (liuqin_probe_first_time(dev))
-		pr_emerg("LIUQIN>> probe %s\n", dev_name(dev));
+	/*
+	 * First attempt per device always prints. After that only every 100th
+	 * attempt prints, as a heartbeat: a deferred-probe retry storm would
+	 * otherwise flood the console, but a hang inside that storm must still
+	 * leave the sequence number and the device name on screen.
+	 */
+	if (liuqin_probe_first_time(dev) || (++liuqin_probe_seq % 100) == 0)
+		pr_emerg("LIUQIN>> probe#%u %s\n", liuqin_probe_seq, dev_name(dev));
 	bool test_remove = IS_ENABLED(CONFIG_DEBUG_TEST_DRIVER_REMOVE) &&
 			   !drv->suppress_bind_attrs;
 	int ret, link_ret;
