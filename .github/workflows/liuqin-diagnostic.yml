@@ -88,7 +88,7 @@ jobs:
           grep -q ' liuqin_kmsg_dump$' "$RUNNER_TEMP/diagnostic-logs/vmlinux.nm"
           grep -q ' liuqin_fb_dump_log$' "$RUNNER_TEMP/diagnostic-logs/vmlinux.nm"
           grep -q ' liuqin_diag6_init$' "$RUNNER_TEMP/diagnostic-logs/vmlinux.nm"
-          grep -q ' liuqin_hb_hard_fn$' "$RUNNER_TEMP/diagnostic-logs/vmlinux.nm"
+          grep -q ' liuqin_hb_start_cpu$' "$RUNNER_TEMP/diagnostic-logs/vmlinux.nm"
           grep -q ' liuqin_hb_fn$' "$RUNNER_TEMP/diagnostic-logs/vmlinux.nm"
           grep -q ' liuqin_watch_fn$' "$RUNNER_TEMP/diagnostic-logs/vmlinux.nm"
       - name: Build matching vendor drivers
