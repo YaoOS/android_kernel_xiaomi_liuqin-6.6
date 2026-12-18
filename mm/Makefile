@@ -148,3 +148,6 @@ obj-$(CONFIG_SHRINKER_DEBUG) += shrinker_debug.o
 obj-$(CONFIG_KSHRINK_SLABD) += kshrink_slabd.o
 obj-$(CONFIG_MI_DYNAMIC_READAHEAD) += mi_dynamic_readahead.o
 obj-$(CONFIG_MI_SCENE_SWAPPINESS) += mi_scene_swappiness.o
+obj-$(CONFIG_MOON_MEM_HELPER) += moon_mem_helper.o
+obj-$(CONFIG_MOON_CACHE) += moon_cache.o
+obj-$(CONFIG_MI_MEMQR) += mi_memqr.o

@@ -1377,4 +1377,23 @@ config MI_SCENE_SWAPPINESS
 	  Use separate swappiness values for direct reclaim and kswapd,
 	  and prefer file reclaim when swap space is running low.
 
+config MOON_MEM_HELPER
+	bool "Moon direct-reclaim drain helper"
+	depends on ANDROID_VENDOR_HOOKS
+	help
+	  Bypass drain_all_pages() during direct reclaim retry.
+
+config MOON_CACHE
+	bool "Moon low-memory readahead tuning"
+	depends on ANDROID_VENDOR_HOOKS
+	help
+	  Reduce file readahead and mmap readaround under low-memory conditions.
+
+config MI_MEMQR
+	bool "MIUI critical-process fast reclaim"
+	depends on ANDROID_VENDOR_HOOKS
+	help
+	  Skip normal LRU scanning and slab shrinking for MIUI critical processes
+	  when reclaimable file pages are high.
+
 endmenu

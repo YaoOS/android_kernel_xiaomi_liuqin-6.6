@@ -28,6 +28,7 @@
 #include <linux/blkdev.h>
 #include <linux/buffer_head.h>	/* for buffer_heads_over_limit */
 #include <linux/mm_inline.h>
+#include <linux/scan_balance.h>
 #include <linux/backing-dev.h>
 #include <linux/rmap.h>
 #include <linux/topology.h>
@@ -3064,13 +3065,6 @@ static void customize_sc_file_is_tiny(struct scan_control *sc)
 	sc->file_is_tiny = file_is_tiny;
 }
 
-enum scan_balance {
-	SCAN_EQUAL,
-	SCAN_FRACT,
-	SCAN_ANON,
-	SCAN_FILE,
-};
-
 static void prepare_scan_count(pg_data_t *pgdat, struct scan_control *sc)
 {
 	unsigned long file;
@@ -3387,6 +3381,10 @@ out:
 			/* Scan one type exclusively */
 			if ((scan_balance == SCAN_FILE) != file)
 				scan = 0;
+			break;
+		case SCAN_NO:
+			/* Skip normal LRU scanning; fast reclaim path handles it. */
+			scan = 0;
 			break;
 		default:
 			/* Look ma, no brain */
